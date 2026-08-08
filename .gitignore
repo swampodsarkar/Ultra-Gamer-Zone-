@@ -1,0 +1,16 @@
+# Build artifacts (keep only the produced static files in web/build)
+web/build/.ninja_*
+web/build/CMakeCache.txt
+web/build/cmake_install.cmake
+web/build/build.ninja
+web/build/CMakeFiles/
+web/build/**/*.o
+web/build/config.h
+web/build/test_render.o
+web/build/tfoo.*
+web/build/tmain.*
+
+# Emscripten / system
+node_modules/
+.DS_Store
+*.log

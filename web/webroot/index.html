@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+<title>DOSBox Web</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #111; color: #ccc;
+    font-family: monospace; overflow: hidden; }
+  #screen { display: block; margin: 0 auto; image-rendering: pixelated;
+    background: #000; width: 100%; height: 100%; object-fit: contain; }
+  #bar { position: fixed; top: 0; left: 0; right: 0; padding: 6px;
+    background: rgba(0,0,0,.7); display: flex; gap: 8px; align-items: center; z-index: 10; }
+  #bar.hidden { display: none; }
+  #log { position: fixed; bottom: 0; left: 0; right: 0; max-height: 30%;
+    overflow: auto; background: rgba(0,0,0,.6); padding: 6px; font-size: 12px;
+    white-space: pre-wrap; z-index: 10; }
+  button, input { font-family: monospace; font-size: 13px; }
+  .hint { opacity: .6; font-size: 12px; }
+</style>
+</head>
+<body>
+  <div id="bar">
+    <button id="boot">Boot C:</button>
+    <label class="hint">Add files:
+      <input id="file" type="file" multiple webkitdirectory directory />
+    </label>
+    <button id="run">Run .exe/.bat</button>
+    <span class="hint">Drop files anywhere to mount at C:</span>
+  </div>
+  <canvas id="screen" oncontextmenu="event.preventDefault()"></canvas>
+  <div id="log"></div>
+
+  <script>
+    function log(t){
+      var el = document.getElementById('log');
+      el.textContent += t + '\n';
+      el.scrollTop = el.scrollHeight;
+    }
+
+    // Emscripten Module object. The emulator auto-runs main() on load.
+    var Module = {
+      canvas: document.getElementById('screen'),
+      print: function(t){ log(t); },
+      printErr: function(t){ log(t); },
+      onRuntimeInitialized: function(){
+        log('DOSBox ready. Drop game files, then Boot C: or Run.');
+      }
+    };
+
+    // File drop / picker -> write into the emulated C: drive
+    function addFiles(fileList){
+      var fs = Module.FS;
+      var pending = [];
+      for (var i=0;i<fileList.length;i++){
+        (function(f){
+          var p = ('/' + f.name).split('\\').join('/');
+          if (f.arrayBuffer){
+            pending.push(f.arrayBuffer().then(function(ab){
+              fs.writeFile(p, new Uint8Array(ab));
+            }));
+          }
+        })(fileList[i]);
+      }
+      Promise.all(pending).then(function(){
+        log('Added ' + fileList.length + ' file(s) to C:');
+      });
+    }
+    window.addEventListener('dragover', function(e){ e.preventDefault(); });
+    window.addEventListener('drop', function(e){
+      e.preventDefault(); addFiles(e.dataTransfer.files);
+    });
+    document.getElementById('file').addEventListener('change', function(e){
+      addFiles(e.target.files);
+    });
+
+    document.getElementById('boot').addEventListener('click', function(){
+      Module.callMain(['-c', '@C:\\AUTOEXEC.BAT']);
+    });
+    document.getElementById('run').addEventListener('click', function(){
+      var p = prompt('Command to run (e.g. C:\\GAME.EXE):', 'C:\\GAME.EXE');
+      if (p) Module.callMain(['-c', p]);
+    });
+  </script>
+  <script src="dosbox.js"></script>
+</body>
+</html>
