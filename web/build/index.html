@@ -3,85 +3,78 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
-<title>DOSBox Web</title>
-<style>
-  html, body { margin: 0; height: 100%; background: #111; color: #ccc;
-    font-family: monospace; overflow: hidden; }
-  #screen { display: block; margin: 0 auto; image-rendering: pixelated;
-    background: #000; width: 100%; height: 100%; object-fit: contain; }
-  #bar { position: fixed; top: 0; left: 0; right: 0; padding: 6px;
-    background: rgba(0,0,0,.7); display: flex; gap: 8px; align-items: center; z-index: 10; }
-  #bar.hidden { display: none; }
-  #log { position: fixed; bottom: 0; left: 0; right: 0; max-height: 30%;
-    overflow: auto; background: rgba(0,0,0,.6); padding: 6px; font-size: 12px;
-    white-space: pre-wrap; z-index: 10; }
-  button, input { font-family: monospace; font-size: 13px; }
-  .hint { opacity: .6; font-size: 12px; }
-</style>
+<title>Ultra Gamer Zone - Web OS</title>
+<link rel="stylesheet" href="os/style.css" />
 </head>
 <body>
-  <div id="bar">
-    <button id="boot">Boot C:</button>
-    <label class="hint">Add files:
-      <input id="file" type="file" multiple webkitdirectory directory />
-    </label>
-    <button id="run">Run .exe/.bat</button>
-    <span class="hint">Drop files anywhere to mount at C:</span>
+
+<!-- BOOT / LOADING SCREEN -->
+<div id="boot-screen">
+  <div class="boot-logo">Ultra Gamer Zone</div>
+  <div class="boot-bar"><div class="boot-bar-fill"></div></div>
+  <div class="boot-text">Starting Ultra Gamer Zone...</div>
+</div>
+
+<!-- LOCK SCREEN -->
+<div id="lock-screen" class="hidden">
+  <div class="lock-clock" id="lock-clock">00:00</div>
+  <div class="lock-date" id="lock-date"></div>
+  <button id="unlock-btn">► Click to enter</button>
+</div>
+
+<!-- DESKTOP -->
+<div id="desktop" class="hidden">
+  <div id="wallpaper"></div>
+  <div id="icons"></div>
+  <div id="context-menu" class="hidden"></div>
+</div>
+
+<!-- TASKBAR -->
+<div id="taskbar" class="hidden">
+  <button id="start-btn">Start</button>
+  <div id="task-buttons"></div>
+  <div id="tray">
+    <span id="tray-icon" title="System">⚙</span>
+    <span id="clock">00:00</span>
   </div>
-  <canvas id="screen" oncontextmenu="event.preventDefault()"></canvas>
-  <div id="log"></div>
+</div>
 
-  <script>
-    function log(t){
-      var el = document.getElementById('log');
-      el.textContent += t + '\n';
-      el.scrollTop = el.scrollHeight;
-    }
+<!-- START MENU -->
+<div id="start-menu" class="hidden">
+  <div class="start-header">
+    <div class="start-avatar">UG</div>
+    <div class="start-user">Player One</div>
+  </div>
+  <div class="start-search">
+    <input id="start-search" type="text" placeholder="Search programs..." />
+  </div>
+  <div class="start-list" id="start-list"></div>
+  <div class="start-footer">
+    <button data-action="settings">⚙ Settings</button>
+    <button data-action="shutdown">⏻ Shutdown</button>
+    <button data-action="restart">⟳ Restart</button>
+  </div>
+</div>
 
-    // Emscripten Module object. The emulator auto-runs main() on load.
-    var Module = {
-      canvas: document.getElementById('screen'),
-      print: function(t){ log(t); },
-      printErr: function(t){ log(t); },
-      onRuntimeInitialized: function(){
-        log('DOSBox ready. Drop game files, then Boot C: or Run.');
-      }
-    };
+<!-- WINDOWS CONTAINER -->
+<div id="windows"></div>
 
-    // File drop / picker -> write into the emulated C: drive
-    function addFiles(fileList){
-      var fs = Module.FS;
-      var pending = [];
-      for (var i=0;i<fileList.length;i++){
-        (function(f){
-          var p = ('/' + f.name).split('\\').join('/');
-          if (f.arrayBuffer){
-            pending.push(f.arrayBuffer().then(function(ab){
-              fs.writeFile(p, new Uint8Array(ab));
-            }));
-          }
-        })(fileList[i]);
-      }
-      Promise.all(pending).then(function(){
-        log('Added ' + fileList.length + ' file(s) to C:');
-      });
-    }
-    window.addEventListener('dragover', function(e){ e.preventDefault(); });
-    window.addEventListener('drop', function(e){
-      e.preventDefault(); addFiles(e.dataTransfer.files);
-    });
-    document.getElementById('file').addEventListener('change', function(e){
-      addFiles(e.target.files);
-    });
+<!-- NOTIFICATIONS -->
+<div id="notifications"></div>
 
-    document.getElementById('boot').addEventListener('click', function(){
-      Module.callMain(['-c', '@C:\\AUTOEXEC.BAT']);
-    });
-    document.getElementById('run').addEventListener('click', function(){
-      var p = prompt('Command to run (e.g. C:\\GAME.EXE):', 'C:\\GAME.EXE');
-      if (p) Module.callMain(['-c', p]);
-    });
-  </script>
-  <script src="dosbox.js"></script>
+<!-- SHUTDOWN SCREEN -->
+<div id="shutdown-screen" class="hidden">
+  <div class="shutdown-text">It is now safe to turn off your computer.</div>
+</div>
+
+<!-- GAME LOADING OVERLAY -->
+<div id="game-loading" class="hidden">
+  <div class="loading-spinner"></div>
+  <div class="loading-text">Loading game...</div>
+</div>
+
+<script src="dosbox.js"></script>
+<script src="os/os.js"></script>
+<script src="os/games.js"></script>
 </body>
 </html>

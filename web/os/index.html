@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+<title>Ultra Gamer Zone - Web OS</title>
+<link rel="stylesheet" href="os/style.css" />
+</head>
+<body>
+
+<!-- BOOT / LOADING SCREEN -->
+<div id="boot-screen">
+  <div class="boot-logo">Ultra Gamer Zone</div>
+  <div class="boot-bar"><div class="boot-bar-fill"></div></div>
+  <div class="boot-text">Starting Ultra Gamer Zone...</div>
+</div>
+
+<!-- LOCK SCREEN -->
+<div id="lock-screen" class="hidden">
+  <div class="lock-clock" id="lock-clock">00:00</div>
+  <div class="lock-date" id="lock-date"></div>
+  <button id="unlock-btn">► Click to enter</button>
+</div>
+
+<!-- DESKTOP -->
+<div id="desktop" class="hidden">
+  <div id="wallpaper"></div>
+  <div id="icons"></div>
+  <div id="context-menu" class="hidden"></div>
+</div>
+
+<!-- TASKBAR -->
+<div id="taskbar" class="hidden">
+  <button id="start-btn">Start</button>
+  <div id="task-buttons"></div>
+  <div id="tray">
+    <span id="tray-icon" title="System">⚙</span>
+    <span id="clock">00:00</span>
+  </div>
+</div>
+
+<!-- START MENU -->
+<div id="start-menu" class="hidden">
+  <div class="start-header">
+    <div class="start-avatar">UG</div>
+    <div class="start-user">Player One</div>
+  </div>
+  <div class="start-search">
+    <input id="start-search" type="text" placeholder="Search programs..." />
+  </div>
+  <div class="start-list" id="start-list"></div>
+  <div class="start-footer">
+    <button data-action="settings">⚙ Settings</button>
+    <button data-action="shutdown">⏻ Shutdown</button>
+    <button data-action="restart">⟳ Restart</button>
+  </div>
+</div>
+
+<!-- WINDOWS CONTAINER -->
+<div id="windows"></div>
+
+<!-- NOTIFICATIONS -->
+<div id="notifications"></div>
+
+<!-- SHUTDOWN SCREEN -->
+<div id="shutdown-screen" class="hidden">
+  <div class="shutdown-text">It is now safe to turn off your computer.</div>
+</div>
+
+<!-- GAME LOADING OVERLAY -->
+<div id="game-loading" class="hidden">
+  <div class="loading-spinner"></div>
+  <div class="loading-text">Loading game...</div>
+</div>
+
+<script src="dosbox.js"></script>
+<script src="os/os.js"></script>
+<script src="os/games.js"></script>
+</body>
+</html>

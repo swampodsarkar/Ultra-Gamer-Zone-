@@ -61,6 +61,8 @@ target_link_options(dosbox PRIVATE
   "SHELL:-s PROXY_TO_PTHREAD=0"
   "SHELL:-s NO_EXIT_RUNTIME=1"
   "SHELL:-s EXPORTED_RUNTIME_METHODS=['FS','callMain','ccall','cwrap']"
+  "SHELL:-s MODULARIZE=1"
+  "SHELL:-s EXPORT_NAME=DosboxModule"
   "SHELL:-s ENVIRONMENT=web,worker"
   "--preload-file ${CMAKE_CURRENT_SOURCE_DIR}/dosbox.conf@/dosbox.conf"
 )
@@ -69,9 +71,12 @@ target_link_options(dosbox PRIVATE
 # can be served directly.
 add_custom_command(TARGET dosbox POST_BUILD
   COMMAND ${CMAKE_COMMAND} -E copy
-    ${CMAKE_CURRENT_SOURCE_DIR}/webroot/index.html
+    ${CMAKE_CURRENT_SOURCE_DIR}/os/index.html
     ${CMAKE_CURRENT_BINARY_DIR}/dosbox.html
   COMMAND ${CMAKE_COMMAND} -E copy
-    ${CMAKE_CURRENT_SOURCE_DIR}/webroot/index.html
+    ${CMAKE_CURRENT_SOURCE_DIR}/os/index.html
     ${CMAKE_CURRENT_BINARY_DIR}/index.html
+  COMMAND ${CMAKE_COMMAND} -E copy_directory
+    ${CMAKE_CURRENT_SOURCE_DIR}/os
+    ${CMAKE_CURRENT_BINARY_DIR}/os
 )
