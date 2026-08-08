@@ -267,6 +267,54 @@
   }
   setInterval(tickClock, 1000); tickClock();
 
+  // ---------------- DESKTOP DROP (load games directly) ----------------
+  function isGameFile(name) {
+    var l = (name || "").toLowerCase();
+    return l.endsWith(".exe") || l.endsWith(".zip") || l.endsWith(".bat") || l.endsWith(".com");
+  }
+  function setupDesktopDrop() {
+    var desk = $("desktop");
+    var gamesIcon = null;
+    document.querySelectorAll(".desktop-icon").forEach(function (d) {
+      if (d.querySelector(".label") && d.querySelector(".label").textContent === "Games") gamesIcon = d;
+    });
+
+    // Highlight Games icon while dragging a game file over it.
+    if (gamesIcon) {
+      gamesIcon.ondragover = function (e) { e.preventDefault(); gamesIcon.classList.add("selected"); };
+      gamesIcon.ondragleave = function () { gamesIcon.classList.remove("selected"); };
+      gamesIcon.ondrop = function (e) {
+        e.preventDefault(); e.stopPropagation();
+        gamesIcon.classList.remove("selected");
+        handleDroppedFiles(e.dataTransfer.files);
+      };
+    }
+
+    // Global desktop drop: any .exe/.zip dropped anywhere opens the game.
+    desk.ondragover = function (e) { e.preventDefault(); };
+    desk.ondrop = function (e) {
+      // only handle if not dropped on a specific icon (icons stopPropagation)
+      if (e.defaultPrevented) return;
+      e.preventDefault();
+      handleDroppedFiles(e.dataTransfer.files);
+    };
+  }
+  function handleDroppedFiles(fileList) {
+    if (!fileList || fileList.length === 0) return;
+    var hasGame = false;
+    for (var i = 0; i < fileList.length; i++) if (isGameFile(fileList[i].name)) hasGame = true;
+    if (!hasGame && fileList.length === 1) { notify("Drop", "Please drop a .exe or .zip game file"); return; }
+    beep(720, 50);
+    notify("Loading", "Starting game from dropped file...");
+    // open Games window first so the emulator can bind to a canvas
+    openApp("games");
+    // load after a tick so the Games window exists
+    setTimeout(function () {
+      if (window.UG && window.UG.loadGameFiles) window.UG.loadGameFiles(fileList, null);
+      else notify("Error", "Game loader not ready");
+    }, 400);
+  }
+
   // ---------------- BOOT SEQUENCE ----------------
   function boot() {
     var fill = document.querySelector(".boot-bar-fill");
@@ -300,6 +348,7 @@
     $("desktop").oncontextmenu = function (e) { e.preventDefault(); showContextMenu(e.clientX, e.clientY); };
     document.onclick = function () { $("context-menu").classList.add("hidden"); hideStart(); };
     $("unlock-btn").onclick = unlock;
+    setupDesktopDrop();
     window.UG = window.UG || {};
     window.UG.openApp = openApp;
     window.UG.notify = notify;

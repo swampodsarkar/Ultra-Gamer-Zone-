@@ -103,6 +103,24 @@
 
   // ---------- FILE LOADING ----------
   async function loadFiles(fileList, canvas) {
+    // If no canvas provided, open an emulator window to host the game.
+    if (!canvas) {
+      var rec = UG().createWindow({
+        title: "DOSBox - Game", icon: "🕹", w: 640, h: 520, app: { id: "emu-dropped" }
+      });
+      rec.body.style.padding = "0"; rec.body.style.background = "#000";
+      var wrap = document.createElement("div"); wrap.className = "emu-wrap";
+      canvas = document.createElement("canvas"); canvas.width = 640; canvas.height = 480; wrap.appendChild(canvas);
+      var bar = document.createElement("div"); bar.className = "emu-toolbar";
+      bar.innerHTML = '<button data-a="full">⛶ Full</button><button data-a="exit">⏏ Exit</button>';
+      wrap.appendChild(bar);
+      wrap.ondragover = function (e) { e.preventDefault(); };
+      wrap.ondrop = function (e) { e.preventDefault(); loadFiles(e.dataTransfer.files, canvas); };
+      rec.body.appendChild(wrap);
+      bar.querySelector('[data-a="full"]').onclick = function () { if (!document.fullscreenElement) wrap.requestFullscreen && wrap.requestFullscreen(); else document.exitFullscreen && document.exitFullscreen(); };
+      bar.querySelector('[data-a="exit"]').onclick = function () { UG().closeWindow(rec.el.id); };
+    }
+
     UG().showGameLoading(true);
     var fs = UG().FS;
     try { fs.mkdir("/ugtmp"); } catch (e) {}
