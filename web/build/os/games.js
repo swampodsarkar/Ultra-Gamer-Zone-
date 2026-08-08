@@ -102,50 +102,68 @@
   }
 
   // ---------- FILE LOADING ----------
-  async function loadFiles(fileList, canvas) {
-    // If no canvas provided, open an emulator window to host the game.
-    if (!canvas) {
-      var rec = UG().createWindow({
-        title: "DOSBox - Game", icon: "🕹", w: 640, h: 520, app: { id: "emu-dropped" }
-      });
-      rec.body.style.padding = "0"; rec.body.style.background = "#000";
-      var wrap = document.createElement("div"); wrap.className = "emu-wrap";
-      canvas = document.createElement("canvas"); canvas.width = 640; canvas.height = 480; wrap.appendChild(canvas);
-      var bar = document.createElement("div"); bar.className = "emu-toolbar";
-      bar.innerHTML = '<button data-a="full">⛶ Full</button><button data-a="exit">⏏ Exit</button>';
-      wrap.appendChild(bar);
-      wrap.ondragover = function (e) { e.preventDefault(); };
-      wrap.ondrop = function (e) { e.preventDefault(); loadFiles(e.dataTransfer.files, canvas); };
-      rec.body.appendChild(wrap);
-      bar.querySelector('[data-a="full"]').onclick = function () { if (!document.fullscreenElement) wrap.requestFullscreen && wrap.requestFullscreen(); else document.exitFullscreen && document.exitFullscreen(); };
-      bar.querySelector('[data-a="exit"]').onclick = function () { UG().closeWindow(rec.el.id); };
-    }
+  function makeEmuWindow() {
+    var rec = UG().createWindow({
+      title: "DOSBox - Game", icon: "🕹", w: 640, h: 520, app: { id: "emu-dropped" }
+    });
+    rec.body.style.padding = "0"; rec.body.style.background = "#000";
+    var wrap = document.createElement("div"); wrap.className = "emu-wrap";
+    var canvas = document.createElement("canvas"); canvas.width = 640; canvas.height = 480; wrap.appendChild(canvas);
+    var bar = document.createElement("div"); bar.className = "emu-toolbar";
+    bar.innerHTML = '<button data-a="full">⛶ Full</button><button data-a="exit">⏏ Exit</button>';
+    wrap.appendChild(bar);
+    wrap.ondragover = function (e) { e.preventDefault(); };
+    wrap.ondrop = function (e) { e.preventDefault(); loadFiles(e.dataTransfer.files, canvas); };
+    rec.body.appendChild(wrap);
+    bar.querySelector('[data-a="full"]').onclick = function () { if (!document.fullscreenElement) wrap.requestFullscreen && wrap.requestFullscreen(); else document.exitFullscreen && document.exitFullscreen(); };
+    bar.querySelector('[data-a="exit"]').onclick = function () { UG().closeWindow(rec.el.id); };
+    return canvas;
+  }
 
-    UG().showGameLoading(true);
-    var fs = UG().FS;
-    try { fs.mkdir("/ugtmp"); } catch (e) {}
+  async function writeAllFiles(fileList, fs) {
     for (var i = 0; i < fileList.length; i++) {
       var f = fileList[i];
       var lower = f.name.toLowerCase();
+      // For a folder picker, keep the relative path so subfolders are preserved.
+      var rel = f.webkitRelativePath || f.name;
+      var dest = "C:\\" + rel.replace(/\//g, "\\");
       if (lower.endsWith(".zip")) {
         UG().notify("Loading", "Unzipping " + f.name);
         var ab = await f.arrayBuffer();
         await unzipToFS(ab, "C:\\");
-      } else if (lower.endsWith(".exe") || lower.endsWith(".bat") || lower.endsWith(".com")) {
-        var data = new Uint8Array(await f.arrayBuffer());
-        fs.writeFile("C:\\" + f.name.toUpperCase(), data);
-        UG().notify("Loading", "Added " + f.name);
       } else {
-        // treat as a file inside a dropped folder
-        var d2 = new Uint8Array(await f.arrayBuffer());
-        var base = f.name.replace(/.*[\\\/]/, "").toUpperCase();
-        try { fs.writeFile("C:\\" + base, d2); } catch (e) { UG().notify("Error", "Cannot write " + base); }
+        var data = new Uint8Array(await f.arrayBuffer());
+        var dir = dest.substring(0, dest.lastIndexOf("\\"));
+        if (dir) { try { fs.mkdir(dir); } catch (e) {} }
+        try { fs.writeFile(dest, data); UG().notify("Loading", "Added " + rel); }
+        catch (e) { UG().notify("Error", "Cannot write " + rel); }
       }
     }
+  }
+
+  async function loadFiles(fileList, canvas) {
+    if (!fileList || fileList.length === 0) { UG().notify("Drop", "No file selected"); return; }
+    if (!canvas) canvas = makeEmuWindow();
+
+    // Make sure the emulator is initialised before touching its FS.
+    await new Promise(function (resolve) {
+      if (emuInstance && emuReady) return resolve();
+      UG().showGameLoading(true);
+      ensureEmulator(canvas, resolve);
+      // safety timeout
+      var tries = 0;
+      var iv = setInterval(function () { if (emuReady) { clearInterval(iv); resolve(); } else if (++tries > 100) { clearInterval(iv); resolve(); } }, 100);
+    });
+
+    if (!emuReady || !UG().FS) { UG().notify("Error", "Emulator not ready"); UG().showGameLoading(false); return; }
+
+    var fs = UG().FS;
+    try { fs.mkdir("C:\\UG"); } catch (e) {}
+    await writeAllFiles(fileList, fs);
     UG().showGameLoading(false);
-    // find first exe at C:\ root or subfolder and run it
+
     var exe = findFirstExe("C:\\");
-    if (exe) execute({ type: "exe", path: exe });
+    if (exe) { UG().notify("Game", "Running " + exe); execute({ type: "exe", path: exe }); }
     else execute({ type: "cmd" });
   }
 
